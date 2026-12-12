@@ -42,3 +42,15 @@ jobs:
         run: ruby bin/runtime-check --expect "$EXPECTED_ENGINE"
       - name: Run the CLI tests
         run: ruby test/runtime_check_test.rb
+      - name: Verify the installed gem
+        env:
+          EXPECTED_ENGINE: ${{ matrix.engine }}
+        run: |
+          package_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$package_dir"' EXIT
+          export GEM_HOME="$package_dir/gems"
+          export GEM_PATH="$GEM_HOME"
+          gem build ruby-runtime-check.gemspec --output "$package_dir/ruby-runtime-check.gem"
+          gem install --local --no-document --bindir "$package_dir/bin" "$package_dir/ruby-runtime-check.gem"
+          cd "$package_dir"
+          "$package_dir/bin/runtime-check" --json --expect "$EXPECTED_ENGINE"

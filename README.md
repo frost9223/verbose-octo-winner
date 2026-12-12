@@ -39,6 +39,21 @@ $ ruby bin/runtime-check --expect ruby --json
 {"engine":"ruby","ruby_version":"3.4.9","engine_version":"3.4.9","platform":"x86_64-linux"}
 ```
 
+## Install from a local gem
+
+Build and install the package with the Ruby runtime you want the installed
+command to use. From the checkout, run these commands in a shell.
+
+```sh
+gem build ruby-runtime-check.gemspec
+gem install --local --user-install --no-document ruby-runtime-check-0.1.0.gem
+export PATH="$(ruby -rrubygems -e 'puts Gem.bindir(Gem.user_dir)'):$PATH"
+runtime-check --json
+```
+
+You can then run `runtime-check` from any directory. The same `.gem` file can
+be copied to another machine and installed with `gem install --local` there.
+
 ## Test it
 
 Run `ruby test/runtime_check_test.rb` with each installed Ruby. If you use the
@@ -47,4 +62,5 @@ the test command. The test runs the CLI as a subprocess of the selected runtime
 and checks its text and JSON reports, mismatch behavior, and usage errors.
 
 GitHub Actions runs the same checks on all three runtimes for pull requests and
-pushes to `main`.
+pushes to `main`. Each job also builds the gem, installs it locally, and runs
+the installed command from outside the checkout.
