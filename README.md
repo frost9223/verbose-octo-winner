@@ -41,12 +41,17 @@ $ ruby bin/runtime-check --expect ruby --json
 
 ## Install from a local gem
 
-Build and install the package with the Ruby runtime you want the installed
-command to use. From the checkout, run these commands in a shell.
+Sign in to GitHub, open a successful workflow run, and download
+`ruby-runtime-check-gem` under **Artifacts**. Extract `ruby-runtime-check.gem`
+from the archive. [Workflow runs](https://github.com/frost9223/verbose-octo-winner/actions/workflows/runtime-check.yml)
+
+To build the package in a checkout, run
+`gem build ruby-runtime-check.gemspec --output ruby-runtime-check.gem`.
+
+Install the file with the Ruby runtime you want the installed command to use.
 
 ```sh
-gem build ruby-runtime-check.gemspec
-gem install --local --user-install --no-document ruby-runtime-check-0.1.0.gem
+gem install --local --user-install --no-document ruby-runtime-check.gem
 export PATH="$(ruby -rrubygems -e 'puts Gem.bindir(Gem.user_dir)'):$PATH"
 runtime-check --json
 ```
@@ -63,4 +68,5 @@ and checks its text and JSON reports, mismatch behavior, and usage errors.
 
 GitHub Actions runs the same checks on all three runtimes for pull requests and
 pushes to `main`. Each job also builds the gem, installs it locally, and runs
-the installed command from outside the checkout.
+the installed command from outside the checkout. The CRuby job uploads its gem
+after the installed command passes.
