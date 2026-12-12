@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+
+engines = %w[ruby jruby truffleruby]
+usage = "Usage: #{File.basename($PROGRAM_NAME)} [--json] [--expect ENGINE] | --help\n" \
+        "Engines: #{engines.join(', ')}"
+
+if ARGV == ["--help"]
+  puts usage
+  exit 0
+end
+
+arguments = ARGV.dup
+json_flag = if arguments.first == "--json"
+              arguments.shift
+            elsif arguments.last == "--json"
+              arguments.pop
+            end
+
+unless arguments.empty?
+  option, expected_engine = arguments
+  unless arguments.length == 2 && option == "--expect" && engines.include?(expected_engine)
+    warn usage
+    exit 2
+  end
+
+  if expected_engine != RUBY_ENGINE
+    warn "Expected engine #{expected_engine}, found #{RUBY_ENGINE}."
+    exit 1
+  end
+end
+
+report = {
+  engine: RUBY_ENGINE,
+  ruby_version: RUBY_VERSION,
+  engine_version: RUBY_ENGINE_VERSION,
+  platform: RUBY_PLATFORM,
+}
+
+if json_flag
+  require "json"
+  puts JSON.generate(report)
+else
+  puts "Engine: #{report[:engine]}"
+  puts "Ruby version: #{report[:ruby_version]}"
+  puts "Engine version: #{report[:engine_version]}"
+  puts "Platform: #{report[:platform]}"
+end

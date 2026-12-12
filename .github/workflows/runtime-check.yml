@@ -1,0 +1,64 @@
+name: Ruby runtime checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    name: ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: ruby
+            ruby-version: '3.4.9'
+          - engine: jruby
+            ruby-version: 'jruby-9.4.12.1'
+          - engine: truffleruby
+            ruby-version: 'truffleruby-40.1.1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        if: matrix.engine == 'jruby'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ matrix.ruby-version }}
+          bundler: none
+      - name: Verify the selected runtime
+        env:
+          EXPECTED_ENGINE: ${{ matrix.engine }}
+        run: ruby bin/runtime-check --expect "$EXPECTED_ENGINE"
+      - name: Run the CLI tests
+        run: ruby test/runtime_check_test.rb
+      - name: Verify the installed gem
+        env:
+          EXPECTED_ENGINE: ${{ matrix.engine }}
+        run: |
+          package_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$package_dir"' EXIT
+          export GEM_HOME="$package_dir/gems"
+          export GEM_PATH="$GEM_HOME"
+          gem_file="$RUNNER_TEMP/ruby-runtime-check.gem"
+          gem build ruby-runtime-check.gemspec --output "$gem_file"
+          gem install --local --no-document --bindir "$package_dir/bin" "$gem_file"
+          cd "$package_dir"
+          "$package_dir/bin/runtime-check" --json --expect "$EXPECTED_ENGINE"
+      - name: Upload the tested gem
+        if: matrix.engine == 'ruby'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ruby-runtime-check-gem
+          path: ${{ runner.temp }}/ruby-runtime-check.gem
+          if-no-files-found: error
