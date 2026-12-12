@@ -36,3 +36,6 @@ Run `ruby test/runtime_check_test.rb` with each installed Ruby. If you use the
 `jruby` command or a full path to a particular `ruby`, use that same launcher in
 the test command. The test runs the CLI as a subprocess of the selected runtime
 and checks its report, mismatch behavior, and usage errors.
+
+GitHub Actions runs the same checks on all three runtimes for pull requests and
+pushes to `main`.

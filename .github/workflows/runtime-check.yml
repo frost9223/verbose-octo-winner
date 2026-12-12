@@ -1,0 +1,44 @@
+name: Ruby runtime checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    name: ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: ruby
+            ruby-version: '3.4.9'
+          - engine: jruby
+            ruby-version: 'jruby-9.4.12.1'
+          - engine: truffleruby
+            ruby-version: 'truffleruby-40.1.1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        if: matrix.engine == 'jruby'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ matrix.ruby-version }}
+          bundler: none
+      - name: Verify the selected runtime
+        env:
+          EXPECTED_ENGINE: ${{ matrix.engine }}
+        run: ruby bin/runtime-check --expect "$EXPECTED_ENGINE"
+      - name: Run the CLI tests
+        run: ruby test/runtime_check_test.rb
