@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 
 engines = %w[ruby jruby truffleruby]
-usage = "Usage: #{File.basename($PROGRAM_NAME)} [--expect ENGINE | --help]\n" \
+usage = "Usage: #{File.basename($PROGRAM_NAME)} [--json] [--expect ENGINE] | --help\n" \
         "Engines: #{engines.join(', ')}"
 
 if ARGV == ["--help"]
@@ -9,9 +9,16 @@ if ARGV == ["--help"]
   exit 0
 end
 
-unless ARGV.empty?
-  option, expected_engine = ARGV
-  unless ARGV.length == 2 && option == "--expect" && engines.include?(expected_engine)
+arguments = ARGV.dup
+json_flag = if arguments.first == "--json"
+              arguments.shift
+            elsif arguments.last == "--json"
+              arguments.pop
+            end
+
+unless arguments.empty?
+  option, expected_engine = arguments
+  unless arguments.length == 2 && option == "--expect" && engines.include?(expected_engine)
     warn usage
     exit 2
   end
@@ -22,7 +29,19 @@ unless ARGV.empty?
   end
 end
 
-puts "Engine: #{RUBY_ENGINE}"
-puts "Ruby version: #{RUBY_VERSION}"
-puts "Engine version: #{RUBY_ENGINE_VERSION}"
-puts "Platform: #{RUBY_PLATFORM}"
+report = {
+  engine: RUBY_ENGINE,
+  ruby_version: RUBY_VERSION,
+  engine_version: RUBY_ENGINE_VERSION,
+  platform: RUBY_PLATFORM,
+}
+
+if json_flag
+  require "json"
+  puts JSON.generate(report)
+else
+  puts "Engine: #{report[:engine]}"
+  puts "Ruby version: #{report[:ruby_version]}"
+  puts "Engine version: #{report[:engine_version]}"
+  puts "Platform: #{report[:platform]}"
+end

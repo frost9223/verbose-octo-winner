@@ -30,12 +30,21 @@ Platform: x86_64-linux
 The exit status is `0` on success, `1` when the engine differs from the expected
 one, and `2` for invalid arguments. Use `--help` for the command syntax.
 
+For scripts that need the runtime details, add `--json` before or after
+`--expect`. A successful check writes one JSON object to stdout. On failure,
+stdout stays empty and the error goes to stderr.
+
+```text
+$ ruby bin/runtime-check --expect ruby --json
+{"engine":"ruby","ruby_version":"3.4.9","engine_version":"3.4.9","platform":"x86_64-linux"}
+```
+
 ## Test it
 
 Run `ruby test/runtime_check_test.rb` with each installed Ruby. If you use the
 `jruby` command or a full path to a particular `ruby`, use that same launcher in
 the test command. The test runs the CLI as a subprocess of the selected runtime
-and checks its report, mismatch behavior, and usage errors.
+and checks its text and JSON reports, mismatch behavior, and usage errors.
 
 GitHub Actions runs the same checks on all three runtimes for pull requests and
 pushes to `main`.
